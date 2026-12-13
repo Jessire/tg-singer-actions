@@ -55,6 +55,14 @@ jobs:
         run: |
           set -euo pipefail
           num_of_dialogs="${TG_SIGNER_NUM_OF_DIALOGS:-500}"
+          task_map="$TASK_MAP"
+          sign_date="$(TZ=Asia/Shanghai date +%F)"
+          case "$sign_date" in
+              2026-12-18|2026-12-19|2026-12-20|2026-12-21|2026-12-22)
+                  echo "Public chat 1429576125 is paused on ${sign_date}"
+                  task_map="$(printf '%s' "$TASK_MAP" | jq -c 'map_values(.chats |= map(select(.chat_id != 1429576125)))')"
+                  ;;
+          esac
           overall_status=0
           echo "Using tg-signer --num-of-dialogs ${num_of_dialogs}"
           while IFS=$'\t' read -r key value_json; do
@@ -92,5 +100,5 @@ jobs:
                   overall_status=1
                   continue
               fi
-          done < <(echo "$TASK_MAP" | jq -r 'to_entries[] | "\(.key)\t\(.value | tojson)"')
+          done < <(printf '%s' "$task_map" | jq -r 'to_entries[] | "\(.key)\t\(.value | tojson)"')
           exit "$overall_status"
